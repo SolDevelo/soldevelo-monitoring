@@ -2,18 +2,23 @@ groups:
   - name: jvm
     rules:
       - alert: JvmHeapPressure
-        # Sustained heap pressure over 85% — the leading indicator for OOM.
-        # In a healthy app heap oscillates with GC; sitting at >85% for 10m
-        # means the GC can't free enough — almost always a leak or undersize.
+        # Heap still >85% full after a full GC: the GC can't free enough,
+        # almost always a leak or an undersized heap. Before the first full
+        # GC there is no post-GC figure, so raw heap usage is used instead.
         expr: |
-          sum by (app, deployment, environment, service, host) (jvm_memory_used_bytes{area="heap"})
-            / sum by (app, deployment, environment, service, host) (jvm_memory_max_bytes{area="heap"} > 0) > 0.85
+          (
+            max by (app, deployment, environment, service, host) (jvm_gc_live_data_size_bytes > 0)
+              / max by (app, deployment, environment, service, host) (jvm_gc_max_data_size_bytes > 0)
+            or
+            sum by (app, deployment, environment, service, host) (jvm_memory_used_bytes{area="heap"})
+              / sum by (app, deployment, environment, service, host) (jvm_memory_max_bytes{area="heap"} > 0)
+          ) > 0.85
         for: 10m
         labels:
           severity: critical
         annotations:
           summary: "JVM heap > 85% on {{ $labels.service }}"
-          description: "Heap on '{{ $labels.service }}' ({{ $labels.host }}) is above 85% for 10m."
+          description: "Heap still in use after garbage collection on '{{ $labels.service }}' ({{ $labels.host }}) is above 85% for 10m."
 
       - alert: JvmGCThrashing
         # >25% of wall-clock time spent in GC — classic 'about to OOM' signal.

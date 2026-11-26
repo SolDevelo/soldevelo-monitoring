@@ -6,6 +6,12 @@ follows [semver](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `JvmHeapPressure` fires on heap still in use after a full GC
+  (`jvm_gc_live_data_size_bytes / jvm_gc_max_data_size_bytes`) instead of raw
+  heap usage, which ParallelGC keeps above 85% on healthy apps. Raw heap is
+  used only until the first full GC.
+
 ## [0.14.0] — 2026-10-15
 
 ### Added

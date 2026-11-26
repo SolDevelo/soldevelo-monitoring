@@ -1,0 +1,83 @@
+# Unit tests for JvmHeapPressure. Pins that it reads the heap left after a
+# full GC, not raw usage: ParallelGC keeps raw heap high on healthy apps.
+#
+# Run: promtool test rules prometheus/tests/*.yml   (wired into bin/validate.sh)
+rule_files:
+  - ../rules/jvm_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Raw heap 91%, but only 499 MB of a 2 GiB old gen left after full GC.
+  - interval: 1m
+    name: JvmHeapPressure ignores raw heap when post-GC live data is low
+    input_series:
+      - series: 'jvm_memory_used_bytes{area="heap",id="PS Old Gen",service="hapifhir",host="h1"}'
+        values: "1859000000+0x30"
+      - series: 'jvm_memory_used_bytes{area="heap",id="PS Eden Space",service="hapifhir",host="h1"}'
+        values: "913000000+0x30"
+      - series: 'jvm_memory_max_bytes{area="heap",id="PS Old Gen",service="hapifhir",host="h1"}'
+        values: "2147483648+0x30"
+      - series: 'jvm_memory_max_bytes{area="heap",id="PS Eden Space",service="hapifhir",host="h1"}'
+        values: "927989760+0x30"
+      - series: 'jvm_gc_live_data_size_bytes{service="hapifhir",host="h1"}'
+        values: "499333624+0x30"
+      - series: 'jvm_gc_max_data_size_bytes{service="hapifhir",host="h1"}'
+        values: "2147483648+0x30"
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: JvmHeapPressure
+        exp_alerts: []
+
+  # 90% of old gen survives full GC.
+  - interval: 1m
+    name: JvmHeapPressure fires on post-GC live data above 85%
+    input_series:
+      - series: 'jvm_memory_used_bytes{area="heap",id="PS Old Gen",service="app",host="h1"}'
+        values: "1932735283+0x30"
+      - series: 'jvm_memory_max_bytes{area="heap",id="PS Old Gen",service="app",host="h1"}'
+        values: "2147483648+0x30"
+      - series: 'jvm_gc_live_data_size_bytes{service="app",host="h1"}'
+        values: "1932735283+0x30"
+      - series: 'jvm_gc_max_data_size_bytes{service="app",host="h1"}'
+        values: "2147483648+0x30"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: JvmHeapPressure
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: JvmHeapPressure
+        exp_alerts:
+          - exp_labels:
+              alertname: JvmHeapPressure
+              severity: critical
+              service: app
+              host: h1
+            exp_annotations:
+              summary: "JVM heap > 85% on app"
+              description: "Heap still in use after garbage collection on 'app' (h1) is above 85% for 10m."
+
+  # No full GC yet (live data 0): raw heap is used.
+  - interval: 1m
+    name: JvmHeapPressure falls back to raw heap before the first full GC
+    input_series:
+      - series: 'jvm_memory_used_bytes{area="heap",id="G1 Old Gen",service="app",host="h1"}'
+        values: "966367641+0x30"
+      - series: 'jvm_memory_max_bytes{area="heap",id="G1 Old Gen",service="app",host="h1"}'
+        values: "1073741824+0x30"
+      - series: 'jvm_gc_live_data_size_bytes{service="app",host="h1"}'
+        values: "0+0x30"
+      - series: 'jvm_gc_max_data_size_bytes{service="app",host="h1"}'
+        values: "1073741824+0x30"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: JvmHeapPressure
+        exp_alerts:
+          - exp_labels:
+              alertname: JvmHeapPressure
+              severity: critical
+              service: app
+              host: h1
+            exp_annotations:
+              summary: "JVM heap > 85% on app"
+              description: "Heap still in use after garbage collection on 'app' (h1) is above 85% for 10m."
