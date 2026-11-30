@@ -130,7 +130,7 @@ route_expect() { # <expected-receiver> <label=value> ...
     echo "    ${*} -> ${got:-<none>} (expected ${want})" >&2; routes_bad=1
   fi
 }
-route_expect "heartbeat-disabled" alertname=Watchdog
+route_expect "${WATCHDOG_RECEIVER:-heartbeat-disabled}" alertname=Watchdog
 route_expect "null"               environment=dev severity=critical
 route_expect "slack-prod"         environment=prod severity=critical
 route_expect "slack-prod"         environment=prod severity=warning
@@ -138,8 +138,9 @@ route_expect "slack-uat"          environment=uat severity=critical
 route_expect "slack-uat"          environment=uat severity=warning
 route_expect "slack-staging"      environment=staging severity=critical
 route_expect "slack-staging"      environment=staging severity=warning
-# An alert with no environment label must still land somewhere visible.
-route_expect "slack"              severity=critical
+# The stack's own alerts carry no environment label.
+route_expect "slack-meta"         severity=critical
+route_expect "slack-meta"         severity=warning
 [[ "${routes_bad}" == 0 ]] && ok "routing" || fail "amtool routes test"
 
 step "environment enum (agent env + blackbox targets)"
