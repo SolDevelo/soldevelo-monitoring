@@ -6,6 +6,16 @@ follows [semver](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- The stack's own alerts (no `environment` label) route to a new `slack-meta`
+  receiver, ahead of the overlay routes, set by `SLACK_WEBHOOK_URL_META` /
+  `SLACK_CHANNEL_META` (default: the main channel). On a shared stack they
+  went to a tenant's default channel that nobody running the stack watched.
+
+### Fixed
+- `validate.sh` expects `Watchdog` to route to `WATCHDOG_RECEIVER`, so a stack
+  with the dead man's switch configured passes the gate.
+
 ## [0.15.0] — 2026-11-26
 
 ### Fixed

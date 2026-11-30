@@ -36,13 +36,16 @@ set +a
 : "${SLACK_CHANNEL_UAT:=${SLACK_CHANNEL:-}}"
 : "${SLACK_WEBHOOK_URL_STAGING:=${SLACK_WEBHOOK_URL:-}}"
 : "${SLACK_CHANNEL_STAGING:=${SLACK_CHANNEL:-}}"
+: "${SLACK_WEBHOOK_URL_META:=${SLACK_WEBHOOK_URL:-}}"
+: "${SLACK_CHANNEL_META:=${SLACK_CHANNEL:-}}"
 # Dead man's switch is inert until HEARTBEAT_URL points at a real endpoint:
 # the Watchdog route defaults to a receiver that discards. See
 # docs/dead-man-switch.md.
 : "${WATCHDOG_RECEIVER:=heartbeat-disabled}"
 : "${HEARTBEAT_URL:=https://heartbeat.invalid/not-configured}"
 export SLACK_WEBHOOK_URL_PROD SLACK_CHANNEL_PROD SLACK_WEBHOOK_URL_UAT SLACK_CHANNEL_UAT \
-  SLACK_WEBHOOK_URL_STAGING SLACK_CHANNEL_STAGING WATCHDOG_RECEIVER HEARTBEAT_URL
+  SLACK_WEBHOOK_URL_STAGING SLACK_CHANNEL_STAGING SLACK_WEBHOOK_URL_META SLACK_CHANNEL_META \
+  WATCHDOG_RECEIVER HEARTBEAT_URL
 
 # Caddy site address. A plain-http MONITORING_SITE is served as a bare `:port`
 # so any Host header reaches the site (a named site answers a foreign Host with
@@ -92,7 +95,8 @@ var_list=$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "${ENV_FILE}" \
   | sed 's/^/$/' \
   | tr '\n' ' ')
 var_list+=' $SLACK_WEBHOOK_URL_PROD $SLACK_CHANNEL_PROD $SLACK_WEBHOOK_URL_UAT $SLACK_CHANNEL_UAT'
-var_list+=' $SLACK_WEBHOOK_URL_STAGING $SLACK_CHANNEL_STAGING $WATCHDOG_RECEIVER $HEARTBEAT_URL $CADDY_SITE $INGEST_AUTH_MATCHERS'
+var_list+=' $SLACK_WEBHOOK_URL_STAGING $SLACK_CHANNEL_STAGING $SLACK_WEBHOOK_URL_META $SLACK_CHANNEL_META'
+var_list+=' $WATCHDOG_RECEIVER $HEARTBEAT_URL $CADDY_SITE $INGEST_AUTH_MATCHERS'
 
 # Splice alertmanager/overlay/{routes,receivers}.yml in at their `# @overlay-*`
 # marker, indented to the marker. Missing fragments leave the marker a comment.
