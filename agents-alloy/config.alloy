@@ -54,12 +54,22 @@ prometheus.scrape "app" {
 // the Alertmanager routing and every dashboard filter. Drop them here; the
 // agent's values are re-attached by external_labels below. Only the app scrape
 // needs this — node / cadvisor / agent series cannot carry them.
+//
+// postgres_exporter's per-table families (pg_stat_user_tables_*,
+// pg_statio_user_tables_*) are one series per table per metric: a third of all
+// series on a shared stack, and nothing in the package reads them. Dropped
+// here so every host is covered; see docs/postgresql-setup.md.
 prometheus.relabel "app" {
   forward_to = [prometheus.remote_write.central.receiver]
 
   rule {
     action = "labeldrop"
     regex  = "^(app|deployment|environment|host)$"
+  }
+  rule {
+    source_labels = ["__name__"]
+    regex         = "pg_stat(io)?_user_tables_.*"
+    action        = "drop"
   }
 }
 

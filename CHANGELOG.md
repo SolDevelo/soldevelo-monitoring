@@ -6,6 +6,10 @@ follows [semver](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Agents drop the unused per-table metrics `pg_stat_user_tables_*` and
+  `pg_statio_user_tables_*`.
+
 ## [0.16.0] — 2026-11-30
 
 ### Added
