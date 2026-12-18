@@ -91,4 +91,5 @@ for app-specific counts on a business-critical table. Same discipline as
 - **Gap after a PG major upgrade** — stats views rename columns between
   majors; bump `postgres_exporter` to match your PG major.
 - **High cardinality on `pg_stat_user_tables`** — thousands of tables blow up
-  cardinality; use `--disable-default-metrics` and enable only what you need.
+  cardinality. The agent drops them; `--no-collector.stat_user_tables` and
+  `--no-collector.statio_user_tables` stop the exporter collecting them.
